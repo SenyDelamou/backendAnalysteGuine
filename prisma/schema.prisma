@@ -1,0 +1,556 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  USER
+  ADMIN
+}
+
+enum ProjectStatus {
+  RECRUITMENT
+  IN_PROGRESS
+  COMPLETED
+}
+
+enum ChallengeStatus {
+  OPEN
+  IN_PROGRESS
+  CLOSED
+}
+
+enum TopicStatus {
+  OPEN
+  RESOLVED
+  CLOSED
+}
+
+enum CoachingRequestStatus {
+  PENDING
+  ACCEPTED
+  REJECTED
+  COMPLETED
+}
+
+enum PaymentStatus {
+  PENDING
+  COMPLETED
+  FAILED
+  REFUNDED
+}
+
+model User {
+  id                String    @id @default(uuid())
+  name              String
+  email             String    @unique
+  password          String?
+  avatar            String?
+  backgroundImage   String?
+  bio               String?
+  role              Role      @default(USER)
+  expertiseLevel    String?   // Débutant, Intermédiaire, Avancé, Expert
+  questionnaireAnswers Json?  // Réponses au questionnaire d'expertise
+  googleId          String?   @unique
+  isEmailVerified   Boolean   @default(false)
+  joinedAt          DateTime  @default(now())
+  updatedAt         DateTime  @updatedAt
+
+  // Relations
+  resources         Resource[]
+  projects          Project[]
+  challenges        Challenge[]
+  topics            Topic[]
+  replies           Reply[]
+  testimonials      Testimonial[]
+  testimonialLikes  TestimonialLike[]
+  testimonialComments TestimonialComment[]
+  favorites         Favorite[]
+  badges            UserBadge[]
+  coachingRequests  CoachingRequest[] @relation("StudentRequests")
+  coachingMentors   CoachingRequest[] @relation("MentorRequests")
+  notifications     Notification[]
+  viewedResources   ResourceView[]
+  payments          Payment[]
+  donations         Donation[]
+  projectMembers    ProjectMember[]
+  challengeParticipants ChallengeParticipant[]
+  sentMessages      ChatMessage[] @relation("SentMessages")
+  receivedMessages  ChatMessage[] @relation("ReceivedMessages")
+  initiatedCalls    VideoCall[] @relation("InitiatedCalls")
+  receivedCalls     VideoCall[] @relation("ReceivedCalls")
+  chatRoomParticipants ChatRoomParticipant[]
+
+  // Payment fields
+  paymentStatus     String?   // PENDING, PAID
+  membershipFee     Float?
+  membershipDate    DateTime?
+
+  @@index([email])
+  @@index([expertiseLevel])
+  @@index([role])
+  @@map("users")
+}
+
+model Resource {
+  id            String   @id @default(uuid())
+  title         String
+  content       String?  @db.Text
+  excerpt       String?
+  category      String   // Dataset, Tutoriel, Outil, Template, Documentation, Code, Livre, Autre
+  downloadLink  String?
+  imageUrl      String?
+  format        String?
+  fileSize      String?
+  tags          String[]
+  difficulty    String?
+  language      String?
+  views         Int      @default(0)
+  likes         Int      @default(0)
+  downloads     Int      @default(0)
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  authorId      String
+  author        User     @relation(fields: [authorId], references: [id], onDelete: Cascade)
+
+  // Dataset specific
+  rowCount       Int?
+  columnCount    Int?
+  period         String?
+  source         String?
+
+  // Tutoriel specific
+  duration       String?
+  prerequisites  String?
+
+  // Code specific
+  technology     String?
+  repository     String?
+
+  // Template specific
+  tool           String?
+  version        String?
+
+  // Relations
+  favorites      Favorite[]
+  viewsHistory   ResourceView[]
+
+  @@index([category])
+  @@index([authorId])
+  @@index([createdAt])
+  @@fulltext([title, content, excerpt])
+  @@map("resources")
+}
+
+model Project {
+  id            String        @id @default(uuid())
+  title         String
+  description   String        @db.Text
+  status        ProjectStatus @default(RECRUITMENT)
+  maxMembers    Int           @default(5)
+  skills        String[]
+  createdAt     DateTime      @default(now())
+  updatedAt     DateTime      @updatedAt
+
+  authorId      String
+  author        User          @relation(fields: [authorId], references: [id], onDelete: Cascade)
+
+  favorites     Favorite[]
+  members       ProjectMember[]
+
+  @@index([status])
+  @@index([authorId])
+  @@index([createdAt])
+  @@fulltext([title, description])
+  @@map("projects")
+}
+
+model ProjectMember {
+  id            String   @id @default(uuid())
+  role          String   @default("MEMBER") // OWNER, MEMBER
+  joinedAt      DateTime @default(now())
+
+  projectId     String
+  project       Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
+
+  userId        String
+  user          User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([projectId, userId])
+  @@index([projectId])
+  @@index([userId])
+  @@map("project_members")
+}
+
+model Challenge {
+  id            String          @id @default(uuid())
+  title         String
+  description   String          @db.Text
+  status        ChallengeStatus @default(OPEN)
+  difficulty    String?
+  prize         String?
+  tags          String[]
+  deadline      DateTime?
+  createdAt     DateTime        @default(now())
+  updatedAt     DateTime        @updatedAt
+
+  authorId      String
+  author        User            @relation(fields: [authorId], references: [id], onDelete: Cascade)
+
+  favorites     Favorite[]
+  participants  ChallengeParticipant[]
+
+  @@index([status])
+  @@index([authorId])
+  @@index([createdAt])
+  @@fulltext([title, description])
+  @@map("challenges")
+}
+
+model ChallengeParticipant {
+  id            String   @id @default(uuid())
+  joinedAt      DateTime @default(now())
+
+  challengeId   String
+  challenge     Challenge @relation(fields: [challengeId], references: [id], onDelete: Cascade)
+
+  userId        String
+  user          User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([challengeId, userId])
+  @@index([challengeId])
+  @@index([userId])
+  @@map("challenge_participants")
+}
+
+model Topic {
+  id            String      @id @default(uuid())
+  title         String
+  content       String      @db.Text
+  category      String
+  status        TopicStatus @default(OPEN)
+  views         Int         @default(0)
+  isSpecialGuest Boolean    @default(false)
+  specialGuests Json?       // Array of { name, title, avatar }
+  tags          String[]
+  createdAt     DateTime    @default(now())
+  updatedAt     DateTime    @updatedAt
+
+  authorId      String
+  author        User        @relation(fields: [authorId], references: [id], onDelete: Cascade)
+
+  replies       Reply[]
+
+  @@index([category])
+  @@index([status])
+  @@index([authorId])
+  @@index([createdAt])
+  @@index([isSpecialGuest])
+  @@fulltext([title, content])
+  @@map("topics")
+}
+
+model Reply {
+  id            String   @id @default(uuid())
+  content       String   @db.Text
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  authorId      String
+  author        User     @relation(fields: [authorId], references: [id], onDelete: Cascade)
+
+  topicId       String
+  topic         Topic    @relation(fields: [topicId], references: [id], onDelete: Cascade)
+
+  @@index([topicId])
+  @@index([authorId])
+  @@index([createdAt])
+  @@map("replies")
+}
+
+model Testimonial {
+  id            String   @id @default(uuid())
+  content       String   @db.Text
+  rating        Int      @default(5)
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  authorId      String
+  author        User     @relation(fields: [authorId], references: [id], onDelete: Cascade)
+
+  likes         TestimonialLike[]
+  comments      TestimonialComment[]
+
+  @@index([authorId])
+  @@index([createdAt])
+  @@map("testimonials")
+}
+
+model TestimonialLike {
+  id            String   @id @default(uuid())
+  createdAt     DateTime @default(now())
+
+  userId        String
+  user          User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  testimonialId String
+  testimonial   Testimonial @relation(fields: [testimonialId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, testimonialId])
+  @@index([testimonialId])
+  @@map("testimonial_likes")
+}
+
+model TestimonialComment {
+  id            String   @id @default(uuid())
+  content       String   @db.Text
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  authorId      String
+  author        User     @relation(fields: [authorId], references: [id], onDelete: Cascade)
+
+  testimonialId String
+  testimonial   Testimonial @relation(fields: [testimonialId], references: [id], onDelete: Cascade)
+
+  @@index([testimonialId])
+  @@index([authorId])
+  @@map("testimonial_comments")
+}
+
+model Favorite {
+  id            String   @id @default(uuid())
+  type          String   // resource, project, challenge
+  itemId        String
+  createdAt     DateTime @default(now())
+
+  userId        String
+  user          User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, type, itemId])
+  @@index([userId])
+  @@index([type, itemId])
+  @@map("favorites")
+}
+
+model Badge {
+  id            String   @id @default(uuid())
+  name          String   @unique
+  description   String?
+  icon          String?
+  createdAt     DateTime @default(now())
+
+  users         UserBadge[]
+
+  @@map("badges")
+}
+
+model UserBadge {
+  id            String   @id @default(uuid())
+  earnedAt      DateTime @default(now())
+
+  userId        String
+  user          User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  badgeId       String
+  badge         Badge    @relation(fields: [badgeId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, badgeId])
+  @@index([userId])
+  @@map("user_badges")
+}
+
+model CoachingRequest {
+  id            String                  @id @default(uuid())
+  status        CoachingRequestStatus    @default(PENDING)
+  message       String?                 @db.Text
+  createdAt     DateTime                @default(now())
+  updatedAt     DateTime                @updatedAt
+
+  studentId     String
+  student       User                    @relation("StudentRequests", fields: [studentId], references: [id], onDelete: Cascade)
+
+  mentorId      String
+  mentor        User                    @relation("MentorRequests", fields: [mentorId], references: [id], onDelete: Cascade)
+
+  chatMessages  ChatMessage[]
+  videoCalls    VideoCall[]
+
+  @@index([studentId])
+  @@index([mentorId])
+  @@index([status])
+  @@map("coaching_requests")
+}
+
+model Notification {
+  id            String   @id @default(uuid())
+  type          String   // project_created, challenge_created, etc.
+  title         String
+  message       String   @db.Text
+  read          Boolean  @default(false)
+  createdAt     DateTime @default(now())
+
+  userId        String
+  user          User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([read])
+  @@index([createdAt])
+  @@map("notifications")
+}
+
+model ResourceView {
+  id            String   @id @default(uuid())
+  viewedAt      DateTime @default(now())
+
+  userId        String
+  user          User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  resourceId    String
+  resource      Resource @relation(fields: [resourceId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, resourceId, viewedAt])
+  @@index([userId])
+  @@index([resourceId])
+  @@map("resource_views")
+}
+
+model Payment {
+  id            String        @id @default(uuid())
+  amount        Float
+  currency      String        @default("GNF")
+  method        String        // mobile-money, stripe
+  status        PaymentStatus @default(PENDING)
+  transactionId String        @unique
+  phoneNumber   String?
+  metadata      Json?
+  createdAt     DateTime      @default(now())
+  updatedAt     DateTime      @updatedAt
+
+  userId        String
+  user          User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([status])
+  @@index([transactionId])
+  @@index([createdAt])
+  @@map("payments")
+}
+
+model Donation {
+  id            String   @id @default(uuid())
+  amount        Float
+  currency      String   @default("GNF")
+  donorName     String
+  donorEmail    String?
+  message       String?  @db.Text
+  isAnonymous   Boolean  @default(false)
+  transactionId String   @unique
+  status        String   @default("COMPLETED")
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  userId        String?
+  user          User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  @@index([userId])
+  @@index([transactionId])
+  @@index([createdAt])
+  @@index([isAnonymous])
+  @@map("donations")
+}
+
+model ChatMessage {
+  id            String   @id @default(uuid())
+  content       String?  @db.Text
+  type          String   @default("text") // text, audio, image
+  audioUrl      String?
+  imageUrl      String?
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  senderId      String
+  sender        User     @relation("SentMessages", fields: [senderId], references: [id], onDelete: Cascade)
+
+  receiverId    String?
+  receiver      User?    @relation("ReceivedMessages", fields: [receiverId], references: [id], onDelete: SetNull)
+
+  roomId        String?
+  room          ChatRoom? @relation(fields: [roomId], references: [id], onDelete: Cascade)
+
+  coachingRequestId String?
+  coachingRequest    CoachingRequest? @relation(fields: [coachingRequestId], references: [id], onDelete: Cascade)
+
+  @@index([senderId])
+  @@index([receiverId])
+  @@index([roomId])
+  @@index([coachingRequestId])
+  @@index([createdAt])
+  @@map("chat_messages")
+}
+
+model VideoCall {
+  id            String   @id @default(uuid())
+  status        String   @default("pending") // pending, active, ended
+  startedAt     DateTime?
+  endedAt       DateTime?
+  duration      Int?     // in seconds
+  createdAt     DateTime @default(now())
+
+  initiatorId   String
+  initiator     User     @relation("InitiatedCalls", fields: [initiatorId], references: [id], onDelete: Cascade)
+
+  receiverId    String
+  receiver      User     @relation("ReceivedCalls", fields: [receiverId], references: [id], onDelete: Cascade)
+
+  coachingRequestId String?
+  coachingRequest    CoachingRequest? @relation(fields: [coachingRequestId], references: [id], onDelete: Cascade)
+
+  @@index([initiatorId])
+  @@index([receiverId])
+  @@index([coachingRequestId])
+  @@index([status])
+  @@index([createdAt])
+  @@map("video_calls")
+}
+
+model ChatRoom {
+  id            String   @id @default(uuid())
+  name          String?
+  type          String   @default("direct") // direct, group, community
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  participants  ChatRoomParticipant[]
+  messages      ChatMessage[]
+
+  @@index([type])
+  @@index([createdAt])
+  @@map("chat_rooms")
+}
+
+model ChatRoomParticipant {
+  id            String   @id @default(uuid())
+  joinedAt      DateTime @default(now())
+  lastReadAt    DateTime?
+
+  userId        String
+  user          User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  roomId        String
+  room          ChatRoom @relation(fields: [roomId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, roomId])
+  @@index([userId])
+  @@index([roomId])
+  @@map("chat_room_participants")
+}
+
