@@ -1,0 +1,9 @@
+# Ignorer tous les fichiers .env réels
+# Seuls les fichiers .example doivent être commités
+.env
+.env.local
+.env.development
+.env.production
+.env.test
+.env.*.local
+

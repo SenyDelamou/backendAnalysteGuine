@@ -73,30 +73,18 @@ Backend complet pour la plateforme Data Analysts Guinée avec toutes les fonctio
 
 ### Étapes
 
-1. **Installer les dépendances**
+1. **Configurer les variables d'environnement**
 ```bash
-npm install
+# Copier le fichier d'exemple pour le développement
+cp env/env.development.example .env
+
+# Éditer le fichier .env avec vos valeurs
+# Voir env/README.md pour plus de détails
 ```
 
-2. **Configurer les variables d'environnement**
-Créez un fichier `.env` à la racine du backend :
-```env
-DATABASE_URL="postgresql://user:password@localhost:5432/data_analysts_guinee"
-JWT_SECRET="your-super-secret-jwt-key-change-this"
-FRONTEND_URL="http://localhost:3001"
-PORT=3000
-NODE_ENV="development"
-
-# Cloudinary (optionnel pour uploads)
-CLOUDINARY_CLOUD_NAME="your-cloud-name"
-CLOUDINARY_API_KEY="your-api-key"
-CLOUDINARY_API_SECRET="your-api-secret"
-
-# Email (optionnel)
-SMTP_HOST="smtp.gmail.com"
-SMTP_PORT=587
-SMTP_USER="your-email@gmail.com"
-SMTP_PASS="your-password"
+2. **Installer les dépendances**
+```bash
+npm install
 ```
 
 3. **Configurer la base de données**
@@ -222,6 +210,11 @@ npm test
 
 - [API_DOCUMENTATION.md](./API_DOCUMENTATION.md) - Documentation complète de l'API
 - [FEATURES.md](./FEATURES.md) - Liste des fonctionnalités
+- [DEPLOYMENT_FILES.md](./DEPLOYMENT_FILES.md) - Guide complet des fichiers de déploiement
+- [DEPLOYMENT_GUIDE.md](./DEPLOYMENT_GUIDE.md) - Guide de déploiement en production
+- [env/README.md](./env/README.md) - Documentation des variables d'environnement
+- [SECURITY_CHECKLIST.md](./SECURITY_CHECKLIST.md) - Checklist de sécurité
+- [PRODUCTION_READINESS.md](./PRODUCTION_READINESS.md) - Préparation pour la production
 
 ## 🛠️ Technologies utilisées
 
@@ -249,9 +242,15 @@ backend/
 │   └── server.js        # Point d'entrée
 ├── prisma/
 │   └── schema.prisma    # Schéma de base de données
-├── uploads/            # Fichiers uploadés (optionnel)
-├── .env                # Variables d'environnement
-└── package.json        # Dépendances
+├── env/                # Variables d'environnement (templates)
+│   ├── env.example
+│   ├── env.development.example
+│   ├── env.production.example
+│   └── README.md
+├── database/           # Scripts de base de données
+├── uploads/           # Fichiers uploadés (optionnel)
+├── .env               # Variables d'environnement (à créer)
+└── package.json       # Dépendances
 ```
 
 ## 🚧 Améliorations futures
